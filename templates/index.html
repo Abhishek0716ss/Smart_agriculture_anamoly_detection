@@ -1,0 +1,103 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Smart Agriculture Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header>
+    <h1>🌿 Smart Agriculture Dashboard</h1>
+    <p>Real-time monitoring and control system</p>
+  </header>
+
+  <section class="status-box">
+    <span class="status-icon">✅</span>
+    <div>
+      <h2>System Status</h2>
+      <p id="status-text">All sensors operating within safe parameters</p>
+    </div>
+    <div class="status-light" id="status-light"></div>
+  </section>
+
+  <section class="cards">
+    <div class="card temperature">
+      <h3>🌡 Temperature</h3>
+      <div class="gauge">
+        <span id="temp-value">--</span><span>°C</span>
+      </div>
+    </div>
+
+    <div class="card moisture">
+      <h3>💧 Soil Moisture</h3>
+      <div class="gauge">
+        <span id="moisture-value">--</span><span>%</span>
+      </div>
+    </div>
+
+    <div class="card humidity">
+      <h3>💨 Humidity</h3>
+      <div class="gauge">
+        <span id="humidity-value">--</span><span>%</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="pump-control">
+    <div>
+      <h3>🚰 Water Pump Control</h3>
+      <p>Connected to relay module</p>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="pump-toggle">
+      <span class="slider"></span>
+    </label>
+  </section>
+
+  <section class="chart-section">
+    <h3>📈 System Monitoring</h3>
+    <canvas id="sensorChart"></canvas>
+  </section>
+
+  <script>
+    const ctx = document.getElementById('sensorChart').getContext('2d');
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          { label: 'Temperature', borderColor: '#f97316', data: [] },
+          { label: 'Moisture', borderColor: '#2563eb', data: [] },
+          { label: 'Humidity', borderColor: '#14b8a6', data: [] }
+        ]
+      },
+      options: {
+        responsive: true,
+        scales: { y: { beginAtZero: true, max: 100 } }
+      }
+    });
+
+    async function updateData() {
+      const res = await fetch('/data');
+      const data = await res.json();
+
+      document.getElementById('temp-value').innerText = data.temperature.toFixed(1);
+      document.getElementById('moisture-value').innerText = data.soil_moisture.toFixed(1);
+      document.getElementById('humidity-value').innerText = data.humidity.toFixed(1);
+
+      const now = new Date().toLocaleTimeString();
+      chart.data.labels.push(now);
+      chart.data.datasets[0].data.push(data.temperature);
+      chart.data.datasets[1].data.push(data.soil_moisture);
+      chart.data.datasets[2].data.push(data.humidity);
+      if (chart.data.labels.length > 20) {
+        chart.data.labels.shift();
+        chart.data.datasets.forEach(ds => ds.data.shift());
+      }
+      chart.update();
+    }
+    setInterval(updateData, 2000);
+  </script>
+</body>
+</html>
