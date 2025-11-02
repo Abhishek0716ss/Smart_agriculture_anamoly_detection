@@ -11,12 +11,24 @@ CLIENT_ID = "fake_sensor_simulator"
 # Create MQTT client
 client = mqtt.Client(client_id=CLIENT_ID, protocol=mqtt.MQTTv311)
 
+def on_connect(client, userdata, flags, rc):
+    if rc == 0:
+        print(f"✅ Connected to MQTT broker: {BROKER}")
+    else:
+        print(f"❌ Failed to connect, return code {rc}")
+
 def connect_mqtt():
-    client.connect(BROKER, PORT, 60)
-    print(f"✅ Connected to MQTT broker: {BROKER}")
-    return client
+    try:
+        client.on_connect = on_connect
+        client.connect(BROKER, PORT, 60)
+        return client
+    except Exception as e:
+        print(f"❌ Connection error: {e}")
+        return None
 
 def publish_data():
+    client.loop_start()  # Start the network loop
+    
     while True:
         # Simulate random but realistic sensor values
         temperature = round(random.uniform(20, 40), 1)
@@ -42,4 +54,7 @@ def publish_data():
 
 if __name__ == "__main__":
     client = connect_mqtt()
-    publish_data()
+    if client:
+        publish_data()
+    else:
+        print("❌ Could not connect to MQTT broker")

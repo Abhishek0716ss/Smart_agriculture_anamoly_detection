@@ -1,103 +1,915 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Smart Agriculture Dashboard</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Agriculture Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f8f9fa;
+            color: #333;
+            padding: 15px;
+        }
+
+        .dashboard-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            color: #2c7a51;
+            font-size: 2rem;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        header p {
+            color: #666;
+            font-size: 1rem;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            padding: 15px;
+            border: 1px solid #e9ecef;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .card-header i {
+            font-size: 1.2rem;
+            margin-right: 8px;
+            color: #2c7a51;
+        }
+
+        .card-header h2 {
+            font-size: 1.1rem;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .status-card {
+            background: #e8f5e9;
+            border-left: 4px solid #4caf50;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #4caf50;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            margin-top: 8px;
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .sensors-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+        }
+
+        .sensor-card {
+            text-align: center;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .sensor-icon {
+            font-size: 1.5rem;
+            margin-bottom: 8px;
+        }
+
+        .temperature .sensor-icon { color: #ff7043; }
+        .moisture .sensor-icon { color: #42a5f5; }
+        .humidity .sensor-icon { color: #66bb6a; }
+
+        .sensor-label {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .sensor-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin: 5px 0;
+            color: #2c7a51;
+        }
+
+        .sensor-range {
+            display: flex;
+            justify-content: space-between;
+            color: #999;
+            font-size: 0.75rem;
+            margin-top: 8px;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background-color: #e9ecef;
+            border-radius: 3px;
+            margin: 8px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        .temperature .progress-fill { background-color: #ff7043; }
+        .moisture .progress-fill { background-color: #42a5f5; }
+        .humidity .progress-fill { background-color: #66bb6a; }
+
+        .control-card {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+        }
+
+        .pump-status {
+            display: flex;
+            align-items: center;
+            margin: 10px 0;
+        }
+
+        .pump-indicator {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: #f44336;
+            margin-right: 10px;
+        }
+
+        .pump-indicator.active {
+            background-color: #4caf50;
+        }
+
+        .control-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .control-panel {
+            background: rgba(255, 255, 255, 0.7);
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .control-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #333;
+            display: flex;
+            align-items: center;
+        }
+
+        .control-title i {
+            margin-right: 8px;
+            font-size: 1.1rem;
+        }
+
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 8px 0;
+        }
+
+        .toggle-label {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .3s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #2196f3;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+        .toggle-status {
+            font-size: 0.8rem;
+            color: #666;
+            margin-top: 3px;
+            text-align: right;
+        }
+
+        .chart-container {
+            background: white;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .chart-title {
+            font-size: 1.2rem;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .update-info {
+            color: #777;
+            font-size: 0.85rem;
+        }
+
+        .chart {
+            height: 250px;
+            background-color: white;
+            border-radius: 8px;
+            padding: 10px;
+        }
+
+        .notification-container {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            z-index: 1000;
+        }
+
+        .notification {
+            background: white;
+            border-left: 4px solid #f44336;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            max-width: 300px;
+            animation: slideIn 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .notification i {
+            color: #f44336;
+            margin-right: 8px;
+            font-size: 1rem;
+        }
+
+        .notification.success {
+            border-left-color: #4caf50;
+        }
+
+        .notification.success i {
+            color: #4caf50;
+        }
+
+        .notification.warning {
+            border-left-color: #ff9800;
+        }
+
+        .notification.warning i {
+            color: #ff9800;
+        }
+
+        .anomaly-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 0.85rem;
+        }
+
+        .anomaly-table th, .anomaly-table td {
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .anomaly-table th {
+            background-color: #f8f9fa;
+            color: #2c7a51;
+            font-weight: 600;
+        }
+
+        .anomaly-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+
+        .anomaly-badge.high {
+            background-color: #ffebee;
+            color: #c62828;
+        }
+
+        .anomaly-badge.medium {
+            background-color: #fff8e1;
+            color: #ff8f00;
+        }
+
+        .anomaly-badge.low {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @media (max-width: 768px) {
+            .sensors-row {
+                grid-template-columns: 1fr;
+            }
+            .control-section {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
 <body>
-  <header>
-    <h1>🌿 Smart Agriculture Dashboard</h1>
-    <p>Real-time monitoring and control system</p>
-  </header>
+    <div class="dashboard-container">
+        <header>
+            <h1>Smart Agriculture Dashboard</h1>
+            <p>Real-time monitoring and control system</p>
+        </header>
 
-  <section class="status-box">
-    <span class="status-icon">✅</span>
-    <div>
-      <h2>System Status</h2>
-      <p id="status-text">All sensors operating within safe parameters</p>
+        <div class="dashboard-grid">
+            <div class="card status-card">
+                <div class="card-header">
+                    <i class="fas fa-info-circle"></i>
+                    <h2>System Status</h2>
+                </div>
+                <div class="status-indicator">
+                    <div class="status-dot"></div>
+                    <span>All sensors operating within safe parameters</span>
+                </div>
+                <div class="connection-status" id="connection-status">
+                    <i class="fas fa-plug"></i>
+                    <span>Connecting to Flask API...</span>
+                </div>
+            </div>
+
+            <div class="sensors-row">
+                <div class="sensor-card temperature">
+                    <div class="sensor-icon">
+                        <i class="fas fa-thermometer-half"></i>
+                    </div>
+                    <div class="sensor-label">Temperature</div>
+                    <div class="sensor-value" id="temperature-value">--°C</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="temperature-progress"></div>
+                    </div>
+                    <div class="sensor-range">
+                        <span>0°C</span>
+                        <span>50°C</span>
+                    </div>
+                </div>
+
+                <div class="sensor-card moisture">
+                    <div class="sensor-icon">
+                        <i class="fas fa-tint"></i>
+                    </div>
+                    <div class="sensor-label">Soil Moisture</div>
+                    <div class="sensor-value" id="moisture-value">--%</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="moisture-progress"></div>
+                    </div>
+                    <div class="sensor-range">
+                        <span>0%</span>
+                        <span>100%</span>
+                    </div>
+                </div>
+
+                <div class="sensor-card humidity">
+                    <div class="sensor-icon">
+                        <i class="fas fa-cloud"></i>
+                    </div>
+                    <div class="sensor-label">Humidity</div>
+                    <div class="sensor-value" id="humidity-value">--%</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="humidity-progress"></div>
+                    </div>
+                    <div class="sensor-range">
+                        <span>0%</span>
+                        <span>100%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card control-card">
+                <div class="card-header">
+                    <i class="fas fa-water"></i>
+                    <h2>Water Pump Control</h2>
+                </div>
+                
+                <div class="pump-status">
+                    <div class="pump-indicator" id="pump-indicator"></div>
+                    <span id="pump-status-text">Pump is idle</span>
+                </div>
+
+                <div class="control-section">
+                    <div class="control-panel">
+                        <div class="control-title">
+                            <i class="fas fa-robot"></i>
+                            Automatic Control
+                        </div>
+                        <div class="toggle-container">
+                            <span class="toggle-label">Auto Mode</span>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="auto-toggle">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="toggle-status" id="auto-status">OFF</div>
+                    </div>
+
+                    <div class="control-panel">
+                        <div class="control-title">
+                            <i class="fas fa-hand-paper"></i>
+                            Manual Control
+                        </div>
+                        <div class="toggle-container">
+                            <span class="toggle-label">Pump Power</span>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="manual-toggle">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="toggle-status" id="manual-status">OFF</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card chart-container">
+                <div class="chart-header">
+                    <h2 class="chart-title">System Monitoring</h2>
+                    <span class="update-info">Live updates every 2 seconds</span>
+                </div>
+                <div class="chart">
+                    <canvas id="chartCanvas"></canvas>
+                </div>
+                
+                <h3 style="margin-top: 20px; margin-bottom: 10px; color: #333; font-size: 1.1rem;">
+                    Anomaly Detection Results
+                </h3>
+                <table class="anomaly-table">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Sensor</th>
+                            <th>Value</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="anomaly-table-body">
+                        <tr>
+                            <td colspan="4" style="text-align: center; color: #999; padding: 15px;">
+                                No anomalies detected
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
-    <div class="status-light" id="status-light"></div>
-  </section>
 
-  <section class="cards">
-    <div class="card temperature">
-      <h3>🌡 Temperature</h3>
-      <div class="gauge">
-        <span id="temp-value">--</span><span>°C</span>
-      </div>
-    </div>
+    <div class="notification-container" id="notification-container"></div>
 
-    <div class="card moisture">
-      <h3>💧 Soil Moisture</h3>
-      <div class="gauge">
-        <span id="moisture-value">--</span><span>%</span>
-      </div>
-    </div>
-
-    <div class="card humidity">
-      <h3>💨 Humidity</h3>
-      <div class="gauge">
-        <span id="humidity-value">--</span><span>%</span>
-      </div>
-    </div>
-  </section>
-
-  <section class="pump-control">
-    <div>
-      <h3>🚰 Water Pump Control</h3>
-      <p>Connected to relay module</p>
-    </div>
-    <label class="switch">
-      <input type="checkbox" id="pump-toggle">
-      <span class="slider"></span>
-    </label>
-  </section>
-
-  <section class="chart-section">
-    <h3>📈 System Monitoring</h3>
-    <canvas id="sensorChart"></canvas>
-  </section>
-
-  <script>
-    const ctx = document.getElementById('sensorChart').getContext('2d');
-    const chart = new Chart(ctx, {
-      type: 'line',
-      data: {
+    <script>
+    // Configuration
+    const FLASK_API_URL = "http://127.0.0.1:5000/data";
+    let chart;
+    const maxDataPoints = 15;
+    let sensorData = {
         labels: [],
-        datasets: [
-          { label: 'Temperature', borderColor: '#f97316', data: [] },
-          { label: 'Moisture', borderColor: '#2563eb', data: [] },
-          { label: 'Humidity', borderColor: '#14b8a6', data: [] }
-        ]
-      },
-      options: {
-        responsive: true,
-        scales: { y: { beginAtZero: true, max: 100 } }
-      }
+        temperature: [],
+        soil_moisture: [],
+        humidity: []
+    };
+
+    // Pump Control Logic
+    let isPumpOn = false;
+
+    // Initialize Chart
+    function initializeChart() {
+        const ctx = document.getElementById('chartCanvas').getContext('2d');
+        chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: sensorData.labels,
+                datasets: [
+                    {
+                        label: 'Temperature',
+                        data: sensorData.temperature,
+                        borderColor: '#ff7043',
+                        backgroundColor: 'rgba(255, 112, 67, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        fill: true
+                    },
+                    {
+                        label: 'Soil Moisture',
+                        data: sensorData.soil_moisture,
+                        borderColor: '#42a5f5',
+                        backgroundColor: 'rgba(66, 165, 245, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        fill: true
+                    },
+                    {
+                        label: 'Humidity',
+                        data: sensorData.humidity,
+                        borderColor: '#66bb6a',
+                        backgroundColor: 'rgba(102, 187, 106, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            usePointStyle: true,
+                            padding: 10,
+                            font: { size: 11 }
+                        }
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                if (context.parsed.y !== null) {
+                                    label += context.parsed.y;
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Fetch data from Flask API
+    async function fetchSensorData() {
+        try {
+            const response = await fetch(FLASK_API_URL);
+            if (!response.ok) throw new Error('Network response was not ok');
+            const data = await response.json();
+            updateConnectionStatus(true);
+            return data;
+        } catch (error) {
+            console.error('Error fetching sensor data:', error);
+            updateConnectionStatus(false);
+            return null;
+        }
+    }
+
+    function updateSensorValues(data) {
+        document.getElementById('temperature-value').textContent = data.temperature + '°C';
+        document.getElementById('temperature-progress').style.width = (data.temperature / 50 * 100) + '%';
+        
+        document.getElementById('moisture-value').textContent = data.soil_moisture + '%';
+        document.getElementById('moisture-progress').style.width = data.soil_moisture + '%';
+        
+        document.getElementById('humidity-value').textContent = data.humidity + '%';
+        document.getElementById('humidity-progress').style.width = data.humidity + '%';
+    }
+
+    function updateChart(data) {
+        const now = new Date();
+        const timeString = now.toLocaleTimeString();
+        
+        sensorData.labels.push(timeString);
+        sensorData.temperature.push(data.temperature);
+        sensorData.soil_moisture.push(data.soil_moisture);
+        sensorData.humidity.push(data.humidity);
+        
+        if (sensorData.labels.length > maxDataPoints) {
+            sensorData.labels.shift();
+            sensorData.temperature.shift();
+            sensorData.soil_moisture.shift();
+            sensorData.humidity.shift();
+        }
+        
+        chart.update('none');
+    }
+
+    function updateAnomalyTable(anomalies) {
+        const tableBody = document.getElementById('anomaly-table-body');
+        
+        if (anomalies.length === 0) {
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="4" style="text-align: center; color: #999; padding: 15px;">
+                        No anomalies detected
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+        
+        tableBody.innerHTML = '';
+        const now = new Date().toLocaleString();
+        
+        anomalies.forEach(anomaly => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${now}</td>
+                <td>${anomaly.sensor}</td>
+                <td>${anomaly.value}</td>
+                <td><span class="anomaly-badge ${anomaly.status}">${anomaly.status.charAt(0).toUpperCase() + anomaly.status.slice(1)}</span></td>
+            `;
+            tableBody.appendChild(row);
+        });
+    }
+
+    function updateConnectionStatus(connected) {
+        const statusElement = document.getElementById('connection-status');
+        if (connected) {
+            statusElement.innerHTML = '<i class="fas fa-wifi"></i><span>Connected to Flask API</span>';
+        } else {
+            statusElement.innerHTML = '<i class="fas fa-plug"></i><span>Disconnected - Retrying...</span>';
+        }
+    }
+
+    function turnPumpOn() {
+        isPumpOn = true;
+        document.getElementById('pump-indicator').classList.add('active');
+        document.getElementById('pump-status-text').textContent = 'Pump is running';
+        document.getElementById('manual-toggle').checked = true;
+        console.log('✅ Pump turned ON');
+    }
+
+    function turnPumpOff() {
+        isPumpOn = false;
+        document.getElementById('pump-indicator').classList.remove('active');
+        document.getElementById('pump-status-text').textContent = 'Pump is idle';
+        document.getElementById('manual-toggle').checked = false;
+        console.log('❌ Pump turned OFF');
+    }
+
+    // Auto Toggle Event
+    document.getElementById('auto-toggle').addEventListener('change', function() {
+        const manualToggle = document.getElementById('manual-toggle');
+        const autoStatus = document.getElementById('auto-status');
+        
+        if (this.checked) {
+            autoStatus.textContent = 'ON';
+            manualToggle.disabled = true;
+            document.getElementById('manual-status').textContent = 'DISABLED';
+            showNotification('Auto control activated', 'success');
+            console.log('🔄 Auto mode activated');
+            
+            // Check current moisture and turn pump on if needed
+            const currentMoisture = parseFloat(document.getElementById('moisture-value').textContent);
+            console.log(`Current moisture: ${currentMoisture}%`);
+            if (currentMoisture < 40 && !isPumpOn) {
+                turnPumpOn();
+                showNotification('Auto pump: Low soil moisture detected - Pump activated', 'warning');
+            }
+        } else {
+            autoStatus.textContent = 'OFF';
+            manualToggle.disabled = false;
+            document.getElementById('manual-status').textContent = 'OFF';
+            showNotification('Auto control deactivated', 'warning');
+            console.log('⏹️ Auto mode deactivated');
+        }
     });
 
-    async function updateData() {
-      const res = await fetch('/data');
-      const data = await res.json();
+    // Manual Toggle Event
+    document.getElementById('manual-toggle').addEventListener('change', function() {
+        const autoToggle = document.getElementById('auto-toggle');
+        
+        if (autoToggle.checked) {
+            // Auto mode is on - don't allow manual control
+            this.checked = !this.checked; // Revert the change
+            showNotification('Manual control disabled in Auto mode', 'warning');
+            return;
+        }
+        
+        // Manual mode control
+        if (this.checked) {
+            turnPumpOn();
+            document.getElementById('manual-status').textContent = 'ON';
+            showNotification('Manual pump ON', 'success');
+        } else {
+            turnPumpOff();
+            document.getElementById('manual-status').textContent = 'OFF';
+            showNotification('Manual pump OFF', 'success');
+        }
+    });
 
-      document.getElementById('temp-value').innerText = data.temperature.toFixed(1);
-      document.getElementById('moisture-value').innerText = data.soil_moisture.toFixed(1);
-      document.getElementById('humidity-value').innerText = data.humidity.toFixed(1);
-
-      const now = new Date().toLocaleTimeString();
-      chart.data.labels.push(now);
-      chart.data.datasets[0].data.push(data.temperature);
-      chart.data.datasets[1].data.push(data.soil_moisture);
-      chart.data.datasets[2].data.push(data.humidity);
-      if (chart.data.labels.length > 20) {
-        chart.data.labels.shift();
-        chart.data.datasets.forEach(ds => ds.data.shift());
-      }
-      chart.update();
+    function checkAnomalies(data) {
+        const anomalies = [];
+        const now = new Date().toLocaleString();
+        
+        // Simple anomaly detection
+        if (data.temperature > 38) {
+            anomalies.push({ sensor: 'Temperature', value: data.temperature + '°C', status: 'high' });
+        } else if (data.temperature > 35) {
+            anomalies.push({ sensor: 'Temperature', value: data.temperature + '°C', status: 'medium' });
+        }
+        
+        if (data.soil_moisture < 25) {
+            anomalies.push({ sensor: 'Soil Moisture', value: data.soil_moisture + '%', status: 'high' });
+        } else if (data.soil_moisture < 35) {
+            anomalies.push({ sensor: 'Soil Moisture', value: data.soil_moisture + '%', status: 'medium' });
+        }
+        
+        if (data.humidity < 20) {
+            anomalies.push({ sensor: 'Humidity', value: data.humidity + '%', status: 'high' });
+        } else if (data.humidity < 30) {
+            anomalies.push({ sensor: 'Humidity', value: data.humidity + '%', status: 'medium' });
+        }
+        
+        // Update anomaly table
+        updateAnomalyTable(anomalies);
+        
+        // Show notifications for high anomalies
+        anomalies.filter(a => a.status === 'high').forEach(anomaly => {
+            showNotification(`High anomaly in ${anomaly.sensor}: ${anomaly.value}`, 'error');
+        });
+        
+        // Automatic pump control
+        const autoToggle = document.getElementById('auto-toggle');
+        if (autoToggle.checked) {
+            console.log(`🔍 Auto Check - Soil: ${data.soil_moisture}%, Pump: ${isPumpOn ? 'ON' : 'OFF'}`);
+            
+            if (data.soil_moisture < 40 && !isPumpOn) {
+                console.log('🚰 Turning pump ON - low soil moisture');
+                turnPumpOn();
+                showNotification('Auto: Low soil moisture - Pump ON', 'warning');
+            } else if (data.soil_moisture > 70 && isPumpOn) {
+                console.log('💧 Turning pump OFF - soil moisture normalized');
+                turnPumpOff();
+                showNotification('Auto: Soil moisture OK - Pump OFF', 'success');
+            }
+        }
     }
-    setInterval(updateData, 2000);
-  </script>
+
+    // Notification System
+    function showNotification(message, type = 'info') {
+        const notificationContainer = document.getElementById('notification-container');
+        const notification = document.createElement('div');
+        notification.className = `notification ${type}`;
+        
+        let icon = 'fa-info-circle';
+        if (type === 'success') icon = 'fa-check-circle';
+        if (type === 'warning') icon = 'fa-exclamation-triangle';
+        if (type === 'error') icon = 'fa-exclamation-circle';
+        
+        notification.innerHTML = `
+            <i class="fas ${icon}"></i>
+            <span>${message}</span>
+        `;
+        
+        notificationContainer.appendChild(notification);
+        
+        setTimeout(() => {
+            notification.remove();
+        }, 4000);
+    }
+
+    // Main data polling function
+    async function pollSensorData() {
+        const data = await fetchSensorData();
+        if (data) {
+            updateSensorValues(data);
+            updateChart(data);
+            checkAnomalies(data);
+        }
+        
+        setTimeout(pollSensorData, 2000);
+    }
+
+    // Initialize everything when page loads
+    window.addEventListener('load', function() {
+        initializeChart();
+        turnPumpOff(); // Initialize pump as off
+        pollSensorData(); // Start polling for data
+        
+        // Initialize toggle states
+        document.getElementById('auto-status').textContent = 'OFF';
+        document.getElementById('manual-status').textContent = 'OFF';
+        document.getElementById('manual-toggle').disabled = false;
+    });
+</script>
 </body>
 </html>
